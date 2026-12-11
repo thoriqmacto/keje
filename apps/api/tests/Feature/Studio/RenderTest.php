@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Studio;
 
+use App\Enums\DriveStatus;
 use App\Enums\RenderJobStatus;
 use App\Enums\RenderStatus;
 use App\Exceptions\Media\RenderFailedException;
@@ -371,7 +372,7 @@ class RenderTest extends TestCase
         $project = $this->renderableProject($user);
         $project->forceFill([
             'render_status' => RenderStatus::Rendered,
-            'drive_status' => \App\Enums\DriveStatus::Failed,
+            'drive_status' => DriveStatus::Failed,
         ])->save();
 
         Sanctum::actingAs($user);

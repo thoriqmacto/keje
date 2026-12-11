@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1;
 
+use App\Services\Media\TemplateRegistry;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -45,6 +46,6 @@ class StoreContentProjectRequest extends FormRequest
     /** @return list<string> */
     private function availableTemplates(): array
     {
-        return app(\App\Services\Media\TemplateRegistry::class)->keys();
+        return app(TemplateRegistry::class)->keys();
     }
 }

@@ -8,6 +8,7 @@ use App\Enums\YouTubeStatus;
 use App\Models\ContentProject;
 use App\Models\User;
 use Google\Service\YouTube;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Throwable;
 
@@ -172,7 +173,7 @@ class YouTubeVideoSyncService
             'youtube_remote_privacy_status' => $video['privacy_status'] ?? null,
             'youtube_remote_publish_at' => ($video['publish_at'] ?? null) === null
                 ? null
-                : \Illuminate\Support\Carbon::parse($video['publish_at']),
+                : Carbon::parse($video['publish_at']),
             'youtube_remote_synced_at' => now(),
             'youtube_remote_sync_error' => null,
 

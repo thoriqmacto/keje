@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -327,6 +328,6 @@ class ProjectRenderController extends Controller
             $project->part_number !== null ? 'PART-'.$project->part_number : null,
         ]);
 
-        return \Illuminate\Support\Str::slug(implode(' ', $parts) ?: 'keje-render').'.mp4';
+        return Str::slug(implode(' ', $parts) ?: 'keje-render').'.mp4';
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\RenderStatus;
+use App\Enums\YouTubeStatus;
 use App\Exceptions\Media\TextDoesNotFitException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\IndexContentProjectRequest;
@@ -19,6 +20,7 @@ use App\Services\Media\VideoRenderer;
 use App\Services\Studio\ProjectListQuery;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -87,14 +89,14 @@ class ContentProjectController extends Controller
                 ])->count(),
                 'ready_to_upload' => $base()
                     ->where('render_status', RenderStatus::Rendered->value)
-                    ->where('youtube_status', \App\Enums\YouTubeStatus::Pending->value)
+                    ->where('youtube_status', YouTubeStatus::Pending->value)
                     ->count(),
                 'scheduled' => $base()
-                    ->where('youtube_status', \App\Enums\YouTubeStatus::Scheduled->value)
+                    ->where('youtube_status', YouTubeStatus::Scheduled->value)
                     ->count(),
                 'published' => $base()->whereIn('youtube_status', [
-                    \App\Enums\YouTubeStatus::Published->value,
-                    \App\Enums\YouTubeStatus::Uploaded->value,
+                    YouTubeStatus::Published->value,
+                    YouTubeStatus::Uploaded->value,
                 ])->count(),
                 // Worth its own number: these are the videos whose frames no
                 // longer match the project they came from.
@@ -212,9 +214,9 @@ class ContentProjectController extends Controller
      * the app, so the stored value drifts — but not fast enough to justify
      * spending quota on every project every time the page loads.
      *
-     * @param  \Illuminate\Support\Collection<int, ContentProject>  $projects
+     * @param  Collection<int, ContentProject>  $projects
      */
-    private function queueStaleYouTubeSyncs(\Illuminate\Support\Collection $projects): void
+    private function queueStaleYouTubeSyncs(Collection $projects): void
     {
         $ttl = now()->subMinutes((int) config('services.youtube.remote_sync_ttl_minutes'));
 

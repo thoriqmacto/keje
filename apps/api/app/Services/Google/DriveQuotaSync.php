@@ -4,6 +4,7 @@ namespace App\Services\Google;
 
 use App\Models\GoogleConnection;
 use Google\Service\Drive;
+use Google\Service\Drive\About;
 use Illuminate\Support\Carbon;
 
 /**
@@ -82,7 +83,7 @@ class DriveQuotaSync
         ];
     }
 
-    private function read(GoogleConnection $connection): \Google\Service\Drive\About
+    private function read(GoogleConnection $connection): About
     {
         $client = $this->clients->forConnection($connection);
 

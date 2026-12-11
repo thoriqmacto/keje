@@ -132,7 +132,7 @@ return new class extends Migration
 
         try {
             $scopes = json_decode(Crypt::decryptString($encryptedScopes), true, 512, JSON_THROW_ON_ERROR);
-        } catch (\Throwable) {
+        } catch (Throwable) {
             // Unreadable (rotated APP_KEY, hand-edited row): require reconnect
             // rather than guess at what was granted.
             return null;

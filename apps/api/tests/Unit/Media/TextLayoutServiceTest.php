@@ -4,6 +4,7 @@ namespace Tests\Unit\Media;
 
 use App\Exceptions\Media\TextDoesNotFitException;
 use App\Services\Media\FontMetrics;
+use App\Services\Media\TemplateRegistry;
 use App\Services\Media\TextLayoutService;
 use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
@@ -33,7 +34,7 @@ class TextLayoutServiceTest extends TestCase
         }
 
         $this->layout = new TextLayoutService(app(FontMetrics::class));
-        $this->template = app(\App\Services\Media\TemplateRegistry::class)->get('kajian-tematik');
+        $this->template = app(TemplateRegistry::class)->get('kajian-tematik');
     }
 
     /** @param array<string, mixed> $overrides */
@@ -270,7 +271,7 @@ class TextLayoutServiceTest extends TestCase
         $this->assertNotNull($branding);
         $this->assertSame('image', $branding['type']);
         $this->assertFileExists(
-            app(\App\Services\Media\TemplateRegistry::class)
+            app(TemplateRegistry::class)
                 ->assetPath('kajian-tematik', $branding['asset']),
         );
     }

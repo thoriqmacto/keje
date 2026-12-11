@@ -2,11 +2,13 @@
 
 namespace Tests\Feature\Studio;
 
+use App\Enums\DriveStatus;
 use App\Enums\YouTubeStatus;
 use App\Models\ContentProject;
 use App\Models\User;
 use App\Services\Google\YouTubeThumbnailService;
 use App\Services\Media\FfmpegService;
+use App\Services\Media\MediaRetention;
 use App\Services\Media\VideoFrameExtractor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -250,7 +252,7 @@ class ThumbnailTest extends TestCase
         $project = $this->rendered($user, [
             'youtube_video_id' => 'abc123',
             'youtube_status' => YouTubeStatus::Uploaded,
-            'drive_status' => \App\Enums\DriveStatus::Uploaded,
+            'drive_status' => DriveStatus::Uploaded,
             'drive_file_id' => 'drive-1',
         ]);
 
@@ -262,7 +264,7 @@ class ThumbnailTest extends TestCase
         // everything and the assertion would pass for the wrong reason.
         config(['media.retention.correction_window_days' => 0]);
 
-        app(\App\Services\Media\MediaRetention::class)->prune($project->refresh());
+        app(MediaRetention::class)->prune($project->refresh());
 
         Storage::disk('local')->assertMissing($project->source_audio_path);
         Storage::disk('local')->assertExists($project->refresh()->thumbnail_path);

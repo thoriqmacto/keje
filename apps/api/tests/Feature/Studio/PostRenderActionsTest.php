@@ -7,6 +7,7 @@ use App\Enums\GoogleService;
 use App\Enums\RenderJobStatus;
 use App\Enums\RenderStatus;
 use App\Enums\YouTubeStatus;
+use App\Exceptions\Media\RenderFailedException;
 use App\Jobs\RenderContentProjectJob;
 use App\Jobs\UploadVideoToGoogleDriveJob;
 use App\Jobs\UploadVideoToYouTubeJob;
@@ -153,7 +154,7 @@ class PostRenderActionsTest extends TestCase
 
         $renderer = Mockery::mock(VideoRenderer::class);
         $renderer->shouldReceive('render')->andThrow(
-            new \App\Exceptions\Media\RenderFailedException('FFmpeg gave up.'),
+            new RenderFailedException('FFmpeg gave up.'),
         );
 
         (new RenderContentProjectJob($project->id, $job->id))

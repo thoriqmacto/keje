@@ -4,8 +4,10 @@ namespace App\Services\Studio;
 
 use App\Models\ContentProject;
 use App\Models\ContentTopic;
+use App\Models\RenderJob;
 use App\Models\Speaker;
 use App\Models\User;
+use App\Models\YouTubeReplacement;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -131,7 +133,7 @@ class ProjectListQuery
     {
         $query
             ->select('content_projects.*')
-            ->addSelect(['render_progress' => \App\Models\RenderJob::query()
+            ->addSelect(['render_progress' => RenderJob::query()
                 ->select('progress_percent')
                 ->whereColumn('content_project_id', 'content_projects.id')
                 ->latest('id')
@@ -139,7 +141,7 @@ class ProjectListQuery
             ])
             // The status of the in-flight correction, or null. Two facts, one
             // column: the resource splits it back out.
-            ->addSelect(['active_replacement_status' => \App\Models\YouTubeReplacement::query()
+            ->addSelect(['active_replacement_status' => YouTubeReplacement::query()
                 ->select('status')
                 ->whereColumn('content_project_id', 'content_projects.id')
                 ->whereNotNull('active_key')

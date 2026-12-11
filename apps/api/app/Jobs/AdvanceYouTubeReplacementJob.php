@@ -2,11 +2,14 @@
 
 namespace App\Jobs;
 
+use App\Enums\GoogleService;
 use App\Enums\OldVideoDisposition;
 use App\Enums\ReplacementStage;
 use App\Enums\ReplacementStatus;
 use App\Enums\YouTubeStatus;
+use App\Models\ContentProject;
 use App\Models\YouTubeReplacement;
+use App\Services\Google\GoogleCatalogCache;
 use App\Services\Google\GoogleErrorTranslator;
 use App\Services\Google\YouTubePlaylistAssigner;
 use App\Services\Google\YouTubePublicationRecorder;
@@ -279,8 +282,8 @@ class AdvanceYouTubeReplacementJob implements ShouldQueue
         // Read back what YouTube says about the new video, and drop the stale
         // catalog so /youtube stops listing the video that no longer exists.
         app(YouTubeVideoSyncService::class)->sync($project->refresh());
-        app(\App\Services\Google\GoogleCatalogCache::class)
-            ->flush($replacement->user, \App\Enums\GoogleService::YouTube);
+        app(GoogleCatalogCache::class)
+            ->flush($replacement->user, GoogleService::YouTube);
 
         $replacements->release($replacement, ReplacementStatus::Completed, [
             'completed_at' => now(),
@@ -353,7 +356,7 @@ class AdvanceYouTubeReplacementJob implements ShouldQueue
     }
 
     /** A chosen frame, pushed to the new video. Never fails the replacement. */
-    private function applyThumbnail(\App\Models\ContentProject $project): void
+    private function applyThumbnail(ContentProject $project): void
     {
         if (blank($project->thumbnail_path)) {
             return;

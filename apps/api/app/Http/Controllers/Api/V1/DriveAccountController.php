@@ -6,6 +6,7 @@ use App\Enums\GoogleService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\RenameDriveBackupRequest;
 use App\Http\Requests\Api\V1\UpdateDriveAccountRequest;
+use App\Http\Resources\Api\V1\ContentProjectResource;
 use App\Models\ContentProject;
 use App\Models\GoogleConnection;
 use App\Services\Google\DriveBackupManager;
@@ -205,7 +206,7 @@ class DriveAccountController extends Controller
 
             return [
                 'message' => 'Backup moved to the Drive trash. This project is no longer backed up.',
-                'data' => new \App\Http\Resources\Api\V1\ContentProjectResource(
+                'data' => new ContentProjectResource(
                     $project->fresh(['topic', 'speaker']),
                 ),
             ];

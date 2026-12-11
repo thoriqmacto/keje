@@ -8,6 +8,7 @@ use App\Models\ContentTopic;
 use App\Models\GoogleConnection;
 use App\Models\User;
 use App\Services\Google\GoogleClientFactory;
+use App\Services\Google\YouTubePlaylistAssigner;
 use ArrayObject;
 use Google\Client;
 use GuzzleHttp\Client as GuzzleClient;
@@ -513,7 +514,7 @@ class GoogleCatalogTest extends TestCase
             'youtube_metadata' => ['playlist_id' => 'PLoverride'],
         ]);
 
-        $assigner = app(\App\Services\Google\YouTubePlaylistAssigner::class);
+        $assigner = app(YouTubePlaylistAssigner::class);
 
         $this->assertSame('PLoverride', $assigner->resolve($project->fresh(['topic'])));
     }
@@ -528,7 +529,7 @@ class GoogleCatalogTest extends TestCase
         ]);
         $project = $this->project($user, ['topic_id' => $topic->id, 'youtube_metadata' => []]);
 
-        $assigner = app(\App\Services\Google\YouTubePlaylistAssigner::class);
+        $assigner = app(YouTubePlaylistAssigner::class);
 
         $this->assertSame('PLtopic', $assigner->resolve($project->fresh(['topic'])));
     }
@@ -543,7 +544,7 @@ class GoogleCatalogTest extends TestCase
         ]);
         $project = $this->project($user, ['topic_id' => $topic->id, 'youtube_metadata' => []]);
 
-        $assigner = app(\App\Services\Google\YouTubePlaylistAssigner::class);
+        $assigner = app(YouTubePlaylistAssigner::class);
 
         $this->assertNull($assigner->resolve($project->fresh(['topic'])));
     }

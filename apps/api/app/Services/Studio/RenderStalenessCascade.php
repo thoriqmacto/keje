@@ -5,6 +5,7 @@ namespace App\Services\Studio;
 use App\Models\ContentProject;
 use App\Models\ContentTopic;
 use App\Models\Speaker;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Re-evaluates staleness when a name that gets drawn on the frame changes.
@@ -54,7 +55,7 @@ class RenderStalenessCascade
      * query is narrowed before anything is loaded: a topic with fifty drafts
      * and two published videos costs two evaluations, not fifty.
      *
-     * @param  \Illuminate\Database\Eloquent\Relations\HasMany<ContentProject, *>  $relation
+     * @param  HasMany<ContentProject, *>  $relation
      */
     private function recheck($relation): void
     {

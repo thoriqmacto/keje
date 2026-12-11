@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * @extends Factory<\App\Models\ContentProject>
+ * @extends Factory<ContentProject>
  */
 class ContentProjectFactory extends Factory
 {

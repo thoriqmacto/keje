@@ -2,6 +2,9 @@
 
 namespace App\Http\Resources\Api\V1;
 
+use App\Enums\ReplacementStatus;
+use App\Enums\YouTubeRemoteStatus;
+use App\Models\ContentProject;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -11,7 +14,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Deliberately excludes filesystem paths — the studio list never needs them
  * and they must not leave the server.
  *
- * @mixin \App\Models\ContentProject
+ * @mixin ContentProject
  */
 class ContentProjectSummaryResource extends JsonResource
 {
@@ -91,7 +94,7 @@ class ContentProjectSummaryResource extends JsonResource
                 'remote_status' => $this->youtube_remote_status,
                 'remote_label' => $this->youtube_remote_status === null
                     ? null
-                    : \App\Enums\YouTubeRemoteStatus::from($this->youtube_remote_status)->label(),
+                    : YouTubeRemoteStatus::from($this->youtube_remote_status)->label(),
                 'remote_synced_at' => $this->youtube_remote_synced_at?->toIso8601String(),
 
                 /*
@@ -126,7 +129,7 @@ class ContentProjectSummaryResource extends JsonResource
                  */
                 'is_replacing' => $this->active_replacement_status !== null,
                 'replacement_failed' => $this->active_replacement_status
-                    === \App\Enums\ReplacementStatus::Failed->value,
+                    === ReplacementStatus::Failed->value,
             ],
 
             'created_at' => $this->created_at?->toIso8601String(),

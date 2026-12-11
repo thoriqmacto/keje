@@ -2,8 +2,10 @@
 
 namespace Tests\Feature\Studio;
 
+use App\Enums\DriveStatus;
 use App\Enums\GoogleService;
 use App\Enums\OldVideoDisposition;
+use App\Enums\RenderStatus;
 use App\Enums\ReplacementStatus;
 use App\Enums\YouTubeStatus;
 use App\Jobs\AdvanceYouTubeReplacementJob;
@@ -13,7 +15,14 @@ use App\Models\User;
 use App\Models\YouTubePublication;
 use App\Models\YouTubeReplacement;
 use App\Services\Google\GoogleClientFactory;
+use App\Services\Google\GoogleErrorTranslator;
+use App\Services\Google\YouTubePlaylistAssigner;
+use App\Services\Google\YouTubePublicationRecorder;
+use App\Services\Google\YouTubeReplacementService;
+use App\Services\Google\YouTubeService;
+use App\Services\Google\YouTubeVideoUpdater;
 use App\Services\Media\RenderInputFingerprint;
+use Google\Client;
 use GuzzleHttp\Client as GuzzleClient;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
@@ -95,7 +104,7 @@ class YouTubeReplacementTest extends TestCase
         {
             public function __construct(private readonly GuzzleClient $http) {}
 
-            public function base(GoogleService $service): \Google\Client
+            public function base(GoogleService $service): Client
             {
                 $client = parent::base($service);
                 $client->setHttpClient($this->http);
@@ -119,7 +128,7 @@ class YouTubeReplacementTest extends TestCase
             'youtube_url' => 'https://www.youtube.com/watch?v=OLD123',
             'youtube_status' => YouTubeStatus::Published,
             'youtube_uploaded_at' => now()->subDay(),
-            'drive_status' => \App\Enums\DriveStatus::Uploaded,
+            'drive_status' => DriveStatus::Uploaded,
             'drive_file_id' => 'drive-1',
             ...$attributes,
         ]);
@@ -129,7 +138,7 @@ class YouTubeReplacementTest extends TestCase
 
         $project->forceFill([
             'output_path' => $path,
-            'render_status' => \App\Enums\RenderStatus::Rendered,
+            'render_status' => RenderStatus::Rendered,
             // The current render is fresh...
             'last_render_input_hash' => app(RenderInputFingerprint::class)->for($project),
             // ...and the published video came from a different, earlier one.
@@ -229,12 +238,12 @@ class YouTubeReplacementTest extends TestCase
 
             app(AdvanceYouTubeReplacementJob::class, ['replacementId' => $replacement->id])
                 ->handle(
-                    app(\App\Services\Google\YouTubeService::class),
-                    app(\App\Services\Google\YouTubeVideoUpdater::class),
-                    app(\App\Services\Google\YouTubeReplacementService::class),
-                    app(\App\Services\Google\YouTubePublicationRecorder::class),
-                    app(\App\Services\Google\YouTubePlaylistAssigner::class),
-                    app(\App\Services\Google\GoogleErrorTranslator::class),
+                    app(YouTubeService::class),
+                    app(YouTubeVideoUpdater::class),
+                    app(YouTubeReplacementService::class),
+                    app(YouTubePublicationRecorder::class),
+                    app(YouTubePlaylistAssigner::class),
+                    app(GoogleErrorTranslator::class),
                 );
         }
     }
@@ -256,7 +265,7 @@ class YouTubeReplacementTest extends TestCase
             $this->remoteVideo('NEW456', ['privacyStatus' => 'public']), // sync
         ]);
 
-        $replacement = app(\App\Services\Google\YouTubeReplacementService::class)
+        $replacement = app(YouTubeReplacementService::class)
             ->start($project, OldVideoDisposition::Delete);
 
         $this->drain($replacement);
@@ -315,16 +324,16 @@ class YouTubeReplacementTest extends TestCase
 
         $this->fakeGoogle($this->uploadAccepted());
 
-        $replacement = app(\App\Services\Google\YouTubeReplacementService::class)->start($project);
+        $replacement = app(YouTubeReplacementService::class)->start($project);
 
         // Only the upload stage.
         app(AdvanceYouTubeReplacementJob::class, ['replacementId' => $replacement->id])->handle(
-            app(\App\Services\Google\YouTubeService::class),
-            app(\App\Services\Google\YouTubeVideoUpdater::class),
-            app(\App\Services\Google\YouTubeReplacementService::class),
-            app(\App\Services\Google\YouTubePublicationRecorder::class),
-            app(\App\Services\Google\YouTubePlaylistAssigner::class),
-            app(\App\Services\Google\GoogleErrorTranslator::class),
+            app(YouTubeService::class),
+            app(YouTubeVideoUpdater::class),
+            app(YouTubeReplacementService::class),
+            app(YouTubePublicationRecorder::class),
+            app(YouTubePlaylistAssigner::class),
+            app(GoogleErrorTranslator::class),
         );
 
         $body = null;
@@ -354,15 +363,15 @@ class YouTubeReplacementTest extends TestCase
 
         $this->fakeGoogle($this->uploadAccepted());
 
-        $replacement = app(\App\Services\Google\YouTubeReplacementService::class)->start($project);
+        $replacement = app(YouTubeReplacementService::class)->start($project);
 
         app(AdvanceYouTubeReplacementJob::class, ['replacementId' => $replacement->id])->handle(
-            app(\App\Services\Google\YouTubeService::class),
-            app(\App\Services\Google\YouTubeVideoUpdater::class),
-            app(\App\Services\Google\YouTubeReplacementService::class),
-            app(\App\Services\Google\YouTubePublicationRecorder::class),
-            app(\App\Services\Google\YouTubePlaylistAssigner::class),
-            app(\App\Services\Google\GoogleErrorTranslator::class),
+            app(YouTubeService::class),
+            app(YouTubeVideoUpdater::class),
+            app(YouTubeReplacementService::class),
+            app(YouTubePublicationRecorder::class),
+            app(YouTubePlaylistAssigner::class),
+            app(GoogleErrorTranslator::class),
         );
 
         // The corrected video exists and is private; the project must still
@@ -383,7 +392,7 @@ class YouTubeReplacementTest extends TestCase
 
         $this->fakeGoogle([new Response(500, [], 'upstream exploded')]);
 
-        $replacement = app(\App\Services\Google\YouTubeReplacementService::class)->start($project);
+        $replacement = app(YouTubeReplacementService::class)->start($project);
         $this->drain($replacement);
 
         $replacement->refresh();
@@ -410,7 +419,7 @@ class YouTubeReplacementTest extends TestCase
             ])),
         ]);
 
-        $replacement = app(\App\Services\Google\YouTubeReplacementService::class)->start($project);
+        $replacement = app(YouTubeReplacementService::class)->start($project);
         $this->drain($replacement);
 
         $replacement->refresh();
@@ -445,13 +454,13 @@ class YouTubeReplacementTest extends TestCase
             $this->remoteVideo('NEW456', ['privacyStatus' => 'public']),
         ]);
 
-        $replacement = app(\App\Services\Google\YouTubeReplacementService::class)->start($project);
+        $replacement = app(YouTubeReplacementService::class)->start($project);
         $this->drain($replacement);
 
         $this->assertSame(ReplacementStatus::Failed, $replacement->refresh()->status);
 
         // Retry resumes from the facts, not from the beginning.
-        app(\App\Services\Google\YouTubeReplacementService::class)->retry($replacement->refresh());
+        app(YouTubeReplacementService::class)->retry($replacement->refresh());
         $this->drain($replacement);
 
         $this->assertSame(ReplacementStatus::Completed, $replacement->refresh()->status);
@@ -474,7 +483,7 @@ class YouTubeReplacementTest extends TestCase
             new Response(500, [], 'boom'),
         ]);
 
-        $replacement = app(\App\Services\Google\YouTubeReplacementService::class)->start($project);
+        $replacement = app(YouTubeReplacementService::class)->start($project);
         $this->drain($replacement);
 
         $replacement->refresh();
@@ -506,7 +515,7 @@ class YouTubeReplacementTest extends TestCase
             $this->remoteVideo('NEW456', ['privacyStatus' => 'public']),
         ]);
 
-        $replacement = app(\App\Services\Google\YouTubeReplacementService::class)->start($project);
+        $replacement = app(YouTubeReplacementService::class)->start($project);
         $this->drain($replacement);
 
         // The goal of the step was for that video to stop existing. It has.
@@ -568,7 +577,7 @@ class YouTubeReplacementTest extends TestCase
             ])),
         ]);
 
-        $replacement = app(\App\Services\Google\YouTubeReplacementService::class)->start($project);
+        $replacement = app(YouTubeReplacementService::class)->start($project);
         $this->drain($replacement);
 
         $this->assertSame(ReplacementStatus::Failed, $replacement->refresh()->status);
@@ -679,29 +688,29 @@ class YouTubeReplacementTest extends TestCase
             $this->deleted(), // the temporary NEW456 being cleaned up
         ]);
 
-        $replacement = app(\App\Services\Google\YouTubeReplacementService::class)->start($project);
+        $replacement = app(YouTubeReplacementService::class)->start($project);
 
         app(AdvanceYouTubeReplacementJob::class, ['replacementId' => $replacement->id])->handle(
-            app(\App\Services\Google\YouTubeService::class),
-            app(\App\Services\Google\YouTubeVideoUpdater::class),
-            app(\App\Services\Google\YouTubeReplacementService::class),
-            app(\App\Services\Google\YouTubePublicationRecorder::class),
-            app(\App\Services\Google\YouTubePlaylistAssigner::class),
-            app(\App\Services\Google\GoogleErrorTranslator::class),
+            app(YouTubeService::class),
+            app(YouTubeVideoUpdater::class),
+            app(YouTubeReplacementService::class),
+            app(YouTubePublicationRecorder::class),
+            app(YouTubePlaylistAssigner::class),
+            app(GoogleErrorTranslator::class),
         );
 
-        app(\App\Services\Google\YouTubeReplacementService::class)->cancel($replacement->refresh());
+        app(YouTubeReplacementService::class)->cancel($replacement->refresh());
 
         app(AdvanceYouTubeReplacementJob::class, [
             'replacementId' => $replacement->id,
             'cancel' => true,
         ])->handle(
-            app(\App\Services\Google\YouTubeService::class),
-            app(\App\Services\Google\YouTubeVideoUpdater::class),
-            app(\App\Services\Google\YouTubeReplacementService::class),
-            app(\App\Services\Google\YouTubePublicationRecorder::class),
-            app(\App\Services\Google\YouTubePlaylistAssigner::class),
-            app(\App\Services\Google\GoogleErrorTranslator::class),
+            app(YouTubeService::class),
+            app(YouTubeVideoUpdater::class),
+            app(YouTubeReplacementService::class),
+            app(YouTubePublicationRecorder::class),
+            app(YouTubePlaylistAssigner::class),
+            app(GoogleErrorTranslator::class),
         );
 
         $replacement->refresh();
@@ -754,7 +763,7 @@ class YouTubeReplacementTest extends TestCase
             $this->remoteVideo('NEW456', ['privacyStatus' => 'public']),
         ]);
 
-        $replacement = app(\App\Services\Google\YouTubeReplacementService::class)->start($project);
+        $replacement = app(YouTubeReplacementService::class)->start($project);
         $this->drain($replacement);
 
         $publications = YouTubePublication::where('content_project_id', $project->id)
@@ -814,7 +823,7 @@ class YouTubeReplacementTest extends TestCase
             $this->remoteVideo('NEW456', ['privacyStatus' => 'public']),
         ]);
 
-        $replacement = app(\App\Services\Google\YouTubeReplacementService::class)
+        $replacement = app(YouTubeReplacementService::class)
             ->start($project, OldVideoDisposition::KeepPrivate);
 
         $this->drain($replacement);

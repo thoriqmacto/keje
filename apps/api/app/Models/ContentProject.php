@@ -6,11 +6,14 @@ use App\Enums\DriveStatus;
 use App\Enums\RenderStatus;
 use App\Enums\YouTubeStatus;
 use App\Models\Concerns\HasUuid;
+use App\Services\Media\AudioEditService;
+use App\Services\Media\RenderInputFingerprint;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * One produced video.
@@ -174,7 +177,7 @@ class ContentProject extends Model
         }
 
         return $this->youtube_render_input_hash
-            !== app(\App\Services\Media\RenderInputFingerprint::class)->for($this);
+            !== app(RenderInputFingerprint::class)->for($this);
     }
 
     /**
@@ -191,7 +194,7 @@ class ContentProject extends Model
      * YouTubeMetadataBuilder::assertScheduleIsFuture(). Anything showing this
      * to a person has to say which of the two it is looking at.
      */
-    public function plannedPublishAt(): ?\Illuminate\Support\Carbon
+    public function plannedPublishAt(): ?Carbon
     {
         $value = $this->youtube_metadata['publish_at'] ?? null;
 
@@ -200,7 +203,7 @@ class ContentProject extends Model
         }
 
         try {
-            return \Illuminate\Support\Carbon::parse($value);
+            return Carbon::parse($value);
         } catch (\Exception) {
             // Validated on the way in, so this is a hand-edited row or an
             // older format. One bad value must not take down the whole list.
@@ -246,7 +249,7 @@ class ContentProject extends Model
             ];
         }
 
-        $edits = app(\App\Services\Media\AudioEditService::class);
+        $edits = app(AudioEditService::class);
 
         return [
             'cuts' => $cuts,

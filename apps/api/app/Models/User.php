@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\GoogleService;
+use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -12,7 +14,7 @@ use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable implements MustVerifyEmail
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
+    /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
     /**
@@ -99,9 +101,9 @@ class User extends Authenticatable implements MustVerifyEmail
     /**
      * Every Drive account, in the order Keje fills them.
      *
-     * @return \Illuminate\Database\Eloquent\Collection<int, GoogleConnection>
+     * @return Collection<int, GoogleConnection>
      */
-    public function driveAccounts(): \Illuminate\Database\Eloquent\Collection
+    public function driveAccounts(): Collection
     {
         return $this->googleConnections()
             ->forService(GoogleService::Drive)
