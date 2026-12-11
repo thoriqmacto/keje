@@ -1332,9 +1332,19 @@ quota twice and double the pool's apparent free space, which is exactly the
 number you are about to trust.
 
 > **While the consent screen is in Testing**, every account you add must also
-> be on that screen's test-user list in the Google Cloud console, and each one
-> gets its own seven-day refresh-token clock. See
-> [Knowing before it breaks](#knowing-before-it-breaks).
+> be on that screen's test-user list, and each one gets its own seven-day
+> refresh-token clock.
+>
+> An address that is not on the list does not fail quietly, and it does not
+> fail in a way that points at the cause: Google answers **access blocked** on
+> its own screen, which reads like a Keje fault. Add the address in the Google
+> Cloud console, in the project holding the OAuth clients, under **Google Auth
+> Platform → Audience → Test users → Add users** — then press the button in
+> Keje again. The list belongs to the project rather than to either client, so
+> one entry covers Drive and YouTube both, and Testing allows up to 100 of
+> them. The **Drive** page carries these steps next to the button as well.
+>
+> See [Knowing before it breaks](#knowing-before-it-breaks).
 
 **Disconnecting** is per account, from the Drive page, because that is the only
 place a particular one can be named. Once more than one is connected,
@@ -1522,7 +1532,7 @@ This request contains scopes that cannot be requested together:
 
 So there is no single "Connect Google" action. Each product is connected on its own, and Keje asks each for only the permissions that feature needs. Connecting one does not connect the other, and disconnecting one leaves the other working.
 
-1. Configure the **Google Auth Platform** branding and audience for your project (External, with your Google account as a test user).
+1. Configure the **Google Auth Platform** branding and audience for your project: **External**, with every Google account you intend to connect listed under **Audience → Test users**. Until the screen is published, an address missing from that list is refused at Google's own consent screen with *access blocked*.
 2. Enable the **YouTube Data API v3**.
 3. Enable the **Google Drive API**.
 4. Create an OAuth client of type **Web application** named e.g. *Keje YouTube*.

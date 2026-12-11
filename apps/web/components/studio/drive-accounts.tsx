@@ -646,9 +646,13 @@ function AccountFiles({ accountId }: { accountId: string }) {
  *   for you.
  *
  *   **A Testing-mode consent screen refuses an address that is not a test
- *   user.** Google answers "access blocked", which reads as a Keje fault and
- *   is fixed in the Cloud console. Saying so here is the difference between a
- *   two-minute fix and giving up.
+ *   user.** Google answers "access blocked", which reads as a Keje fault
+ *   while the fix is entirely in the Cloud console. Naming the cause was not
+ *   enough on its own: somebody who does not already know where the test-user
+ *   list lives cannot act on "add it as a test user", so the steps are here
+ *   with the page named. The list is a property of the *project*, not of
+ *   either OAuth client, which is why one entry covers Drive and YouTube
+ *   both.
  */
 function ConnectSteps({ first }: { first: boolean }) {
     return (
@@ -702,11 +706,43 @@ function ConnectSteps({ first }: { first: boolean }) {
                     sits in the fill order.
                 </li>
             </ol>
-            <p className="text-xs text-muted-foreground">
-                If Google answers <em>access blocked</em>, its consent screen is still in Testing
-                and that address has to be added as a test user in the Google Cloud console first.
-                {!first && " Reconnecting an account you already have is harmless — it refreshes that one rather than adding it twice."}
-            </p>
+            {/*
+                Divided and labelled, because this is a second numbered
+                procedure inside the same box. Restarting at 1. directly under
+                a 1–5 list reads as a continuation of it, which would have
+                somebody looking for Audience as step six of connecting.
+            */}
+            <div className="mt-1 flex flex-col gap-1 border-t border-border/60 pt-2 text-xs text-muted-foreground">
+                <p className="font-medium uppercase tracking-wide">
+                    If Google says access blocked
+                </p>
+                <p>
+                    The account is fine and so is Keje: the consent screen is still in
+                    Testing, and Testing admits only addresses on its own test-user list. Put
+                    the one you are connecting on it:
+                </p>
+                <ol className="list-decimal space-y-1 pl-5">
+                    <li>
+                        In the Google Cloud console, open the project holding your Keje OAuth
+                        clients and go to <strong>Google Auth Platform → Audience</strong>.
+                    </li>
+                    <li>
+                        Under <strong>Test users</strong>, press <strong>Add users</strong>,
+                        enter that Google address and save. The list belongs to the project, so
+                        one entry covers Drive and YouTube both; Testing allows up to 100.
+                    </li>
+                    <li>
+                        Come back and press{" "}
+                        <strong>{first ? "Connect Google Drive" : "Add another account"}</strong>{" "}
+                        again.
+                    </li>
+                </ol>
+                <p>
+                    Publishing the consent screen retires the list altogether, along with the
+                    seven-day expiry every Testing grant carries.
+                    {!first && " Reconnecting an account you already have is harmless — it refreshes that one rather than adding it twice."}
+                </p>
+            </div>
         </div>
     );
 }
