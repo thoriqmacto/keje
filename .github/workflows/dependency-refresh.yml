@@ -1,0 +1,239 @@
+name: Weekly dependency refresh
+
+# Refreshes both lockfiles inside the ranges the manifests already declare,
+# and opens one pull request with the result.
+#
+# ── Why this exists ─────────────────────────────────────────────────────
+#
+# Advisories publish continuously, so an untouched lockfile goes red on its
+# own and every unrelated pull request inherits the failure. Four in a row did
+# before this was added, and the last of them had accumulated two months:
+# 53 composer advisories, a critical npm one, and a formatter that had drifted
+# far enough to call 47 untouched files unformatted. Weekly keeps each of
+# those to a line or two instead of a pile.
+#
+# ── Why it runs the checks itself ───────────────────────────────────────
+#
+# A pull request opened with GITHUB_TOKEN does not trigger other workflows, so
+# CI would never run on the branch this creates. Rather than hand somebody a
+# pull request with no checks on it, this job runs the gates and writes the
+# results into the body. It skips the MariaDB migration job: a lockfile
+# refresh changes no migrations, and the engine-specific risk that job exists
+# for is not in scope here.
+
+on:
+  schedule:
+    # Mondays, 03:00 UTC. Early enough that the pull request is waiting at the
+    # start of the week rather than arriving mid-task.
+    - cron: '0 3 * * 1'
+  # So it can be run on demand, which is also how it gets tested.
+  workflow_dispatch:
+
+# Opening the pull request needs both. Note that the repository (or
+# organization) must also allow Actions to create pull requests, under
+# Settings → Actions → General → Workflow permissions; without it the final
+# step fails with 403 and the rest of the run is still useful.
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: dependency-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    name: Refresh lockfiles
+    runs-on: ubuntu-latest
+
+    env:
+      BRANCH: chore/dependency-refresh
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          # The floor composer.json declares, matching CI. composer.json also
+          # pins config.platform.php to 8.2, so the lockfile resolves for the
+          # floor whatever the runner has.
+          php-version: '8.2'
+          extensions: mbstring, sqlite3, pdo_sqlite, bcmath, intl
+          coverage: none
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # ── The refresh ────────────────────────────────────────────────────
+
+      - name: Update composer lockfile
+        working-directory: apps/api
+        run: composer update --no-interaction --no-progress --prefer-dist
+
+      - name: Update npm lockfile
+        run: npm update
+
+      # The one invariant worth failing over. Both update commands are
+      # supposed to stay inside the ranges the manifests declare, because
+      # widening a range is a decision a person makes — a major version is not
+      # something a cron job should adopt on anybody's behalf. If either
+      # manifest moved, stop and say so rather than opening a pull request
+      # that quietly changed what this project depends on.
+      - name: Refuse to widen a declared range
+        run: |
+          if ! git diff --quiet -- apps/api/composer.json package.json apps/web/package.json; then
+            echo "::error::A manifest changed, not just a lockfile. Declared ranges are a human decision."
+            git diff -- apps/api/composer.json package.json apps/web/package.json
+            exit 1
+          fi
+
+      # Run after the update, before the checks: a new Pint can apply rules the
+      # old one did not, and leaving that out is what makes a refresh land red
+      # on formatting alone. Including the reformat here is what keeps the pull
+      # request green.
+      - name: Apply formatting for the installed Pint
+        working-directory: apps/api
+        run: ./vendor/bin/pint
+
+      - name: Stop early when nothing moved
+        id: changed
+        run: |
+          if git diff --quiet; then
+            echo "any=false" >> "$GITHUB_OUTPUT"
+            echo "Lockfiles already current — nothing to open."
+          else
+            echo "any=true" >> "$GITHUB_OUTPUT"
+            git diff --stat
+          fi
+
+      # ── The checks ─────────────────────────────────────────────────────
+      #
+      # Each records a row and does not abort the run, so one failure still
+      # leaves a pull request that reports every result rather than only the
+      # first thing to break.
+
+      - name: Run the gates
+        if: steps.changed.outputs.any == 'true'
+        id: gates
+        run: |
+          : > /tmp/results.md
+          failed=0
+
+          check() {
+            local name="$1"; shift
+            if "$@" > /tmp/out 2>&1; then
+              echo "| \`$name\` | ✅ |" >> /tmp/results.md
+            else
+              echo "| \`$name\` | ❌ |" >> /tmp/results.md
+              failed=1
+              echo "::group::$name failed"
+              tail -40 /tmp/out
+              echo "::endgroup::"
+            fi
+          }
+
+          echo "| Check | |" >> /tmp/results.md
+          echo "|---|---|" >> /tmp/results.md
+
+          export APP_KEY="base64:$(head -c 32 /dev/urandom | base64)"
+          export NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api/v1
+          export NEXT_PUBLIC_AUTH_MODE=bearer
+          export NEXT_PUBLIC_APP_NAME=Starter
+
+          check "composer check-platform-reqs" bash -c 'cd apps/api && composer check-platform-reqs'
+          check "composer audit"               bash -c 'cd apps/api && composer audit'
+          check "pint --test"                  bash -c 'cd apps/api && ./vendor/bin/pint --test'
+          check "php artisan test"             bash -c 'cd apps/api && php artisan test'
+          check "tsc --noEmit"                 bash -c 'cd apps/web && npx tsc --noEmit'
+          check "npm run lint"                 npm run -w apps/web lint
+          check "npm test"                     npm run -w apps/web test
+          check "npm run build"                npm run -w apps/web build
+          # Matches CI: only a critical advisory fails this, so a high tied to
+          # a semver-major upgrade does not make the job permanently red.
+          check "npm audit --audit-level=critical" npm audit --audit-level=critical
+
+          {
+            echo 'results<<RESULTS'
+            cat /tmp/results.md
+            echo 'RESULTS'
+          } >> "$GITHUB_OUTPUT"
+
+          echo "failed=$failed" >> "$GITHUB_OUTPUT"
+
+      # ── The pull request ───────────────────────────────────────────────
+
+      - name: Open or update the pull request
+        if: steps.changed.outputs.any == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULTS: ${{ steps.gates.outputs.results }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # One reused branch, force-pushed, so there is at most one refresh
+          # pull request open rather than a new one every week.
+          git checkout -B "$BRANCH"
+          git add -A
+          git commit -q -F - <<'COMMIT'
+          Refresh dependency lockfiles
+
+          Weekly refresh inside the ranges the manifests declare; neither
+          manifest is modified. Includes any reformatting the installed Pint
+          now asks for, so formatting alone does not make this red.
+
+          Opened by .github/workflows/dependency-refresh.yml.
+          COMMIT
+          git push --force-with-lease origin "$BRANCH"
+
+          # Assembled in pieces with quoted heredocs so that the markdown can
+          # carry backticks without escaping them: inside an unquoted heredoc
+          # a backtick is command substitution, and the body is mostly code
+          # spans.
+          {
+            cat <<'INTRO'
+          Weekly lockfile refresh, inside the ranges `apps/api/composer.json`, `package.json` and `apps/web/package.json` already declare.
+
+          **Neither manifest is modified.** Widening a range adopts a major version on somebody's behalf, so the workflow fails rather than doing that unasked.
+
+          Any reformatting the installed Pint now asks for is included: a formatter that has moved on reports untouched files as unformatted, and would otherwise make this red on style alone.
+
+          INTRO
+            printf '%s\n\n' "$RESULTS"
+            cat <<'WHY'
+          Those ran inside the workflow rather than as checks on this pull request. One opened with `GITHUB_TOKEN` does not trigger other workflows, so CI would not run here at all. The MariaDB migration job is deliberately not among them — a lockfile refresh changes no migrations.
+
+          WHY
+            echo '```'
+            git diff --stat HEAD~1 | tail -1
+            echo '```'
+            cat <<'TAIL'
+
+          Opened by `.github/workflows/dependency-refresh.yml`. Close it and the next run opens a fresh one.
+          TAIL
+          } > /tmp/body.md
+
+          existing="$(gh api "repos/${GITHUB_REPOSITORY}/pulls?head=${GITHUB_REPOSITORY_OWNER}:${BRANCH}&state=open" --jq '.[0].number // empty')"
+
+          if [ -n "$existing" ]; then
+            gh api --method PATCH "repos/${GITHUB_REPOSITORY}/pulls/${existing}" -F body=@/tmp/body.md >/dev/null
+            echo "Updated pull request #${existing}"
+          else
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/pulls" \
+              -f title="Refresh dependency lockfiles" \
+              -f head="$BRANCH" -f base=main -F body=@/tmp/body.md -F draft=true \
+              --jq '.html_url'
+          fi
+
+      # Last, so the pull request exists either way. A red scheduled run is
+      # what brings somebody to look at it.
+      - name: Fail if a gate failed
+        if: steps.changed.outputs.any == 'true' && steps.gates.outputs.failed == '1'
+        run: |
+          echo "::error::The refresh opened a pull request, but a gate failed on it. See the groups above."
+          exit 1

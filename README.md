@@ -1706,6 +1706,43 @@ php artisan render:status                   # queue depth, from the app's side
 Rendering **must not** use the `sync` driver — that would run FFmpeg inside a
 web request. `media:diagnose` fails if you try.
 
+### Weekly dependency refresh
+
+`.github/workflows/dependency-refresh.yml` runs every Monday at 03:00 UTC and
+opens one pull request that refreshes both lockfiles inside the ranges
+`apps/api/composer.json`, `package.json` and `apps/web/package.json` already
+declare. `workflow_dispatch` runs it on demand.
+
+It exists because advisories publish continuously, so an untouched lockfile
+goes red on its own and every unrelated pull request inherits the failure.
+Four in a row did before this was added, and the last had two months of
+accumulation behind it: 53 composer advisories, a critical npm one, and a Pint
+that had drifted far enough to call 47 untouched files unformatted. Weekly
+keeps each of those to a line or two.
+
+Three things it does deliberately:
+
+- **It never edits a manifest.** Widening a declared range adopts a major
+  version on somebody's behalf, so the workflow fails and says so rather than
+  doing it unasked. Majors stay a decision a person makes.
+- **It runs `pint` before opening the pull request**, because a newer Pint
+  applies rules the old one did not and would otherwise make the refresh red
+  on formatting alone.
+- **It runs the gates itself** and writes the results into the pull request
+  body. A pull request opened with `GITHUB_TOKEN` does not trigger other
+  workflows, so CI would never run on that branch. The MariaDB migration job
+  is not among them — a lockfile refresh changes no migrations.
+
+One reused branch, `chore/dependency-refresh`, force-pushed each week, so there
+is at most one refresh pull request open at a time rather than a growing pile.
+A week where nothing moved opens nothing.
+
+> **One-time setup.** Opening the pull request needs **Settings → Actions →
+> General → Workflow permissions → "Allow GitHub Actions to create and approve
+> pull requests"**. Without it the final step fails with a 403 and everything
+> before it — the refresh and the gates — still runs, so the first red run with
+> a 403 means this box, not a broken workflow.
+
 ### The scheduler
 
 Separate from the worker, and needed for a different reason: the hourly Google
