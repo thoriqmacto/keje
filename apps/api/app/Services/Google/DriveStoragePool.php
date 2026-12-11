@@ -5,6 +5,7 @@ namespace App\Services\Google;
 use App\Enums\DriveStatus;
 use App\Models\GoogleConnection;
 use App\Models\User;
+use Illuminate\Support\Collection;
 
 /**
  * Every connected Drive account, treated as one pool of space.
@@ -145,7 +146,7 @@ class DriveStoragePool
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, GoogleConnection>  $accounts
+     * @param  Collection<int, GoogleConnection>  $accounts
      * @return array<string, mixed>
      */
     private function totals($accounts): array
@@ -198,7 +199,7 @@ class DriveStoragePool
      * is per-file against the largest account rather than bulk against the
      * total, because that is how the uploads will actually happen.
      *
-     * @param  \Illuminate\Support\Collection<int, GoogleConnection>  $accounts
+     * @param  Collection<int, GoogleConnection>  $accounts
      * @return array<string, mixed>
      */
     private function pending(User $user, $accounts): array

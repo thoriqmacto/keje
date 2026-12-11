@@ -93,7 +93,7 @@ class GoogleConnectionHealthTest extends TestCase
         if ($throws !== null) {
             $mock->shouldReceive('forUser')->andThrow($throws);
         } else {
-            $mock->shouldReceive('forUser')->andReturn(new \Google\Client);
+            $mock->shouldReceive('forUser')->andReturn(new Client);
         }
 
         $this->instance(GoogleClientFactory::class, $mock);

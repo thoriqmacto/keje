@@ -11,6 +11,7 @@ use App\Models\GoogleConnection;
 use App\Models\User;
 use App\Services\Google\GoogleClientFactory;
 use App\Services\Google\YouTubeVideoSyncService;
+use Google\Client;
 use GuzzleHttp\Client as GuzzleClient;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
@@ -77,7 +78,7 @@ class YouTubeRemoteStatusTest extends TestCase
         {
             public function __construct(private readonly GuzzleClient $http) {}
 
-            public function base(GoogleService $service): \Google\Client
+            public function base(GoogleService $service): Client
             {
                 $client = parent::base($service);
                 $client->setHttpClient($this->http);

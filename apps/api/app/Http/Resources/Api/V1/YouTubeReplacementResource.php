@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api\V1;
 
 use App\Enums\ReplacementStatus;
+use App\Models\YouTubeReplacement;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -13,7 +14,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * because the question people actually have during a replacement is "is my
  * video still up". `old_still_current` answers it directly.
  *
- * @mixin \App\Models\YouTubeReplacement
+ * @mixin YouTubeReplacement
  */
 class YouTubeReplacementResource extends JsonResource
 {

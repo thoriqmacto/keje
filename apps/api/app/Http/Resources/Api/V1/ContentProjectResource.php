@@ -2,6 +2,11 @@
 
 namespace App\Http\Resources\Api\V1;
 
+use App\Enums\YouTubeRemoteStatus;
+use App\Models\ContentProject;
+use App\Services\Google\YouTubeReplacementPolicy;
+use App\Services\Media\MediaRetention;
+use App\Services\Media\RenderInputFingerprint;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -12,7 +17,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * `source_audio_path` and friends stay server-side. The rendered MP4 is
  * reachable only through the authenticated /video and /download endpoints.
  *
- * @mixin \App\Models\ContentProject
+ * @mixin ContentProject
  */
 class ContentProjectResource extends JsonResource
 {
@@ -84,7 +89,7 @@ class ContentProjectResource extends JsonResource
                 // changed, so it no longer represents this project. Not an
                 // error and not a reason to delete anything — the file is
                 // still a real render of an earlier revision.
-                'stale' => app(\App\Services\Media\RenderInputFingerprint::class)->isStale($this->resource),
+                'stale' => app(RenderInputFingerprint::class)->isStale($this->resource),
                 'rendered_at' => $this->rendered_at?->toIso8601String(),
                 'output_size' => $this->output_size,
                 'output_duration' => $this->output_duration,
@@ -143,7 +148,7 @@ class ContentProjectResource extends JsonResource
                     'status' => $this->youtube_remote_status,
                     'label' => $this->youtube_remote_status === null
                         ? null
-                        : \App\Enums\YouTubeRemoteStatus::from($this->youtube_remote_status)->label(),
+                        : YouTubeRemoteStatus::from($this->youtube_remote_status)->label(),
                     'privacy_status' => $this->youtube_remote_privacy_status,
                     'publish_at' => $this->youtube_remote_publish_at?->toIso8601String(),
                     'synced_at' => $this->youtube_remote_synced_at?->toIso8601String(),
@@ -172,7 +177,7 @@ class ContentProjectResource extends JsonResource
             // the user releases them early.
             'retention' => [
                 'finalized_at' => $this->finalized_at?->toIso8601String(),
-                'within_correction_window' => app(\App\Services\Media\MediaRetention::class)
+                'within_correction_window' => app(MediaRetention::class)
                     ->withinCorrectionWindow($this->resource),
             ],
 
@@ -196,7 +201,7 @@ class ContentProjectResource extends JsonResource
     private function replacementBlock(): array
     {
         $active = $this->activeYouTubeReplacement();
-        $eligibility = app(\App\Services\Google\YouTubeReplacementPolicy::class)
+        $eligibility = app(YouTubeReplacementPolicy::class)
             ->evaluate($this->resource);
 
         return [

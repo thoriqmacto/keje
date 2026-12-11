@@ -1315,8 +1315,14 @@ still waiting to be backed up.
 ### Adding an account
 
 **Settings → Integrations → Connect Google Drive**, and pick a *different*
-Google account on the consent screen. There is nothing to type: Google offers
-whichever accounts the browser is signed in to.
+Google account on the consent screen. The **Drive** page carries these steps
+next to the button, so there is nothing to remember at the moment of doing it.
+
+One step is worth repeating here because nothing on Keje's side hints at it:
+**Google only shows a chooser when more than one account is signed in.** With
+one, it consents as that account without asking — so pressing through connects
+the account you were trying to move on from. Press *Use another account* and
+sign in with the one you want.
 
 Connecting the same account twice does not create a second entry. Keje asks
 Google who just consented before storing anything, and a repeat lands on the

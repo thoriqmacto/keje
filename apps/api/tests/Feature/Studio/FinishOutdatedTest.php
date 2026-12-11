@@ -4,7 +4,10 @@ namespace Tests\Feature\Studio;
 
 use App\Enums\RenderStatus;
 use App\Enums\YouTubeStatus;
+use App\Jobs\AdvanceYouTubeReplacementJob;
 use App\Jobs\RenderContentProjectJob;
+use App\Jobs\UploadVideoToGoogleDriveJob;
+use App\Jobs\UploadVideoToYouTubeJob;
 use App\Models\ContentProject;
 use App\Models\ContentTopic;
 use App\Models\User;
@@ -291,9 +294,9 @@ class FinishOutdatedTest extends TestCase
          * that is a decision somebody makes one video at a time with a typed
          * confirmation — never a side effect of a bulk button.
          */
-        Queue::assertNotPushed(\App\Jobs\UploadVideoToYouTubeJob::class);
-        Queue::assertNotPushed(\App\Jobs\AdvanceYouTubeReplacementJob::class);
-        Queue::assertNotPushed(\App\Jobs\UploadVideoToGoogleDriveJob::class);
+        Queue::assertNotPushed(UploadVideoToYouTubeJob::class);
+        Queue::assertNotPushed(AdvanceYouTubeReplacementJob::class);
+        Queue::assertNotPushed(UploadVideoToGoogleDriveJob::class);
 
         $project->refresh();
 

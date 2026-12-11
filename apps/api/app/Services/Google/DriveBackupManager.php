@@ -2,6 +2,7 @@
 
 namespace App\Services\Google;
 
+use App\Enums\DriveStatus;
 use App\Models\ContentProject;
 use App\Models\GoogleConnection;
 use App\Models\User;
@@ -222,7 +223,7 @@ class DriveBackupManager
             ->where('user_id', $user->id)
             ->where('drive_file_id', $fileId)
             ->update([
-                'drive_status' => \App\Enums\DriveStatus::Pending->value,
+                'drive_status' => DriveStatus::Pending->value,
                 'drive_file_id' => null,
                 'drive_file_name' => null,
                 'drive_web_view_link' => null,

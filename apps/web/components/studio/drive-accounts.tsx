@@ -90,8 +90,9 @@ export function DriveAccountsPanel() {
                             Connect one to back up rendered videos and free space on the server.
                         </CardDescription>
                     </CardHeader>
-                    <CardContent>
-                        <Button asChild>
+                    <CardContent className="flex flex-col gap-3">
+                        <ConnectSteps first />
+                        <Button asChild className="self-start">
                             <Link href="/settings/integrations">Connect Google Drive</Link>
                         </Button>
                     </CardContent>
@@ -118,18 +119,19 @@ export function DriveAccountsPanel() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col gap-3">
-                        {/* The same consent flow as the first account. Google's
-                            screen offers whichever accounts the browser is
-                            signed in to, so there is nothing to type here. */}
+                        {/* The steps, not just the button. The same consent flow
+                            as the first account, and the two places it goes
+                            wrong are not visible from here — see ConnectSteps. */}
+                        <ConnectSteps first={false} />
                         <Button asChild className="self-start">
                             <Link href="/settings/integrations">Add an account</Link>
                         </Button>
-                        <p className="text-xs text-muted-foreground">
-                            Pick a different Google account on the consent screen. Connecting the
-                            same one again just refreshes it — it will not be added twice.
-                            {totals.includes_unlimited &&
-                                " One connected account reports unlimited storage, so the totals above cover only the metered ones."}
-                        </p>
+                        {totals.includes_unlimited && (
+                            <p className="text-xs text-muted-foreground">
+                                One connected account reports unlimited storage, so the totals
+                                above cover only the metered ones.
+                            </p>
+                        )}
                     </CardContent>
                 </Card>
             )}
@@ -621,6 +623,78 @@ function AccountFiles({ accountId }: { accountId: string }) {
                     Showing the most recent 20 backups in this account.
                 </p>
             )}
+        </div>
+    );
+}
+
+/**
+ * How to actually connect an account.
+ *
+ * The card this sits in used to explain the *policy* — fill order, that a
+ * backup never moves between accounts — and never the steps. That is the
+ * wrong half to leave out: the policy matters once a second account exists,
+ * and getting one connected is the part somebody is standing here unable to
+ * do.
+ *
+ * Two of these steps are the ones people get stuck on, and neither is
+ * guessable from the buttons:
+ *
+ *   **Google may not offer a chooser.** With one account signed in it
+ *   consents as that account without asking, so pressing through connects the
+ *   account that is already full. "Use another account" is the step, and it is
+ *   easy to miss because nothing on Keje's side hints that a choice was made
+ *   for you.
+ *
+ *   **A Testing-mode consent screen refuses an address that is not a test
+ *   user.** Google answers "access blocked", which reads as a Keje fault and
+ *   is fixed in the Cloud console. Saying so here is the difference between a
+ *   two-minute fix and giving up.
+ */
+function ConnectSteps({ first }: { first: boolean }) {
+    return (
+        <div className="flex flex-col gap-2 rounded-md bg-muted px-3 py-2">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                {first ? "Connecting Drive" : "Adding another account"}
+            </p>
+            <ol className="list-decimal space-y-1 pl-5 text-xs text-muted-foreground">
+                <li>
+                    Press <strong>{first ? "Connect Google Drive" : "Add an account"}</strong>{" "}
+                    below. It opens Settings → Integrations.
+                </li>
+                <li>
+                    On that page, press <strong>Connect Google Drive</strong>.
+                </li>
+                <li>
+                    {first ? (
+                        <>
+                            On Google&apos;s screen, choose the account whose Drive should hold the
+                            backups.
+                        </>
+                    ) : (
+                        <>
+                            On Google&apos;s screen, choose{" "}
+                            <strong>a different Google account</strong>. If it signs you straight
+                            in with the one you already use, press <em>Use another account</em> —
+                            Google skips the chooser when only one account is signed in, and
+                            pressing through would just reconnect the account you are trying to
+                            move on from.
+                        </>
+                    )}
+                </li>
+                <li>
+                    Approve the Drive permission. Keje asks only for the files it creates, never
+                    the rest of the Drive.
+                </li>
+                <li>
+                    You land back on Integrations. Return here to name the account and set where it
+                    sits in the fill order.
+                </li>
+            </ol>
+            <p className="text-xs text-muted-foreground">
+                If Google answers <em>access blocked</em>, its consent screen is still in Testing
+                and that address has to be added as a test user in the Google Cloud console first.
+                {!first && " Reconnecting an account you already have is harmless — it refreshes that one rather than adding it twice."}
+            </p>
         </div>
     );
 }

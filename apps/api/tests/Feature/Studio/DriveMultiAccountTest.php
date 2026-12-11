@@ -10,8 +10,14 @@ use App\Models\ContentProject;
 use App\Models\GoogleConnection;
 use App\Models\User;
 use App\Services\Google\DriveBackupManager;
+use App\Services\Google\DriveCatalogService;
+use App\Services\Google\GoogleClientFactory;
 use App\Services\Google\GoogleDriveService;
 use App\Services\Media\MediaRetention;
+use Google\Client;
+use Google\Service\Drive;
+use Google\Service\Drive\DriveFile;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
@@ -98,7 +104,7 @@ class DriveMultiAccountTest extends TestCase
         // which is precisely the number somebody is about to trust.
         $this->account('one@example.test', 1);
 
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
 
         $this->account('one@example.test', 2);
     }
@@ -119,7 +125,7 @@ class DriveMultiAccountTest extends TestCase
             'refresh_token' => 'refresh',
         ]);
 
-        $this->expectException(\Illuminate\Database\QueryException::class);
+        $this->expectException(QueryException::class);
 
         GoogleConnection::query()->create([
             'user_id' => $this->user->id,
@@ -390,14 +396,14 @@ class DriveMultiAccountTest extends TestCase
      */
     private function fakeManager(string $folderId, array $fileParents): DriveBackupManager
     {
-        $catalog = Mockery::mock(\App\Services\Google\DriveCatalogService::class);
+        $catalog = Mockery::mock(DriveCatalogService::class);
         $catalog->shouldReceive('backupFolderForConnection')->andReturn(['id' => $folderId]);
 
         $file = Mockery::mock();
         $file->shouldReceive('getParents')->andReturn($fileParents);
         $file->shouldReceive('getTrashed')->andReturn(false);
 
-        $updated = Mockery::mock(\Google\Service\Drive\DriveFile::class);
+        $updated = Mockery::mock(DriveFile::class);
         $updated->shouldReceive('getId')->andReturn('file-1');
         $updated->shouldReceive('getName')->andReturn('new-name.mp4');
         $updated->shouldReceive('getMimeType')->andReturn('video/mp4');
@@ -410,11 +416,11 @@ class DriveMultiAccountTest extends TestCase
         $files->shouldReceive('get')->andReturn($file);
         $files->shouldReceive('update')->andReturn($updated);
 
-        $drive = Mockery::mock(\Google\Service\Drive::class);
+        $drive = Mockery::mock(Drive::class);
         $drive->files = $files;
 
-        $clients = Mockery::mock(\App\Services\Google\GoogleClientFactory::class);
-        $clients->shouldReceive('forConnection')->andReturn(new \Google\Client);
+        $clients = Mockery::mock(GoogleClientFactory::class);
+        $clients->shouldReceive('forConnection')->andReturn(new Client);
 
         return new class($clients, $catalog, $drive) extends DriveBackupManager
         {
@@ -426,7 +432,7 @@ class DriveMultiAccountTest extends TestCase
                 parent::__construct($clients, $catalog);
             }
 
-            protected function driveFor(GoogleConnection $account): \Google\Service\Drive
+            protected function driveFor(GoogleConnection $account): Drive
             {
                 return $this->fakeDrive;
             }

@@ -19,6 +19,7 @@ use App\Services\Google\YouTubePlaylistAssigner;
 use App\Services\Google\YouTubePublicationRecorder;
 use App\Services\Google\YouTubeReplacementService;
 use App\Services\Google\YouTubeVideoSyncService;
+use App\Services\Media\MediaRetention;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -294,7 +295,7 @@ class ProjectPublicationController extends Controller
 
         $project->forceFill(['finalized_at' => now()])->save();
 
-        $freed = app(\App\Services\Media\MediaRetention::class)->prune($project->refresh());
+        $freed = app(MediaRetention::class)->prune($project->refresh());
 
         return response()->json([
             'message' => $freed['bytes'] > 0

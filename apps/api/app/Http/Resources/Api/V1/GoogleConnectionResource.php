@@ -3,6 +3,7 @@
 namespace App\Http\Resources\Api\V1;
 
 use App\Enums\GoogleService;
+use App\Models\GoogleConnection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -13,7 +14,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * the frontend never needs them, and anything it receives can be read by the
  * browser.
  *
- * @mixin \App\Models\GoogleConnection
+ * @mixin GoogleConnection
  */
 class GoogleConnectionResource extends JsonResource
 {

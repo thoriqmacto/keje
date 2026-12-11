@@ -90,7 +90,7 @@ return new class extends Migration
 
         try {
             return Carbon::parse($decoded['publish_at']);
-        } catch (\Exception) {
+        } catch (Exception) {
             // Validated on the way in, so this is a hand-edited row. One bad
             // value must not abort the migration for every other project.
             return null;

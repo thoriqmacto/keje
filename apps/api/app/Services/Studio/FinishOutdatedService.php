@@ -5,6 +5,7 @@ namespace App\Services\Studio;
 use App\Models\ContentProject;
 use App\Models\User;
 use App\Services\Media\RenderDispatcher;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -218,9 +219,9 @@ class FinishOutdatedService
      * outdated ones within it.
      *
      * @param  array<string, mixed>  $filters
-     * @return \Illuminate\Support\Collection<int, ContentProject>
+     * @return Collection<int, ContentProject>
      */
-    private function outdated(User $user, array $filters): \Illuminate\Support\Collection
+    private function outdated(User $user, array $filters): Collection
     {
         return $this->listQuery
             ->queryFor($user, [...$filters, 'render_status' => 'outdated'])

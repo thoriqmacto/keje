@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Api\V1;
 
+use App\Models\ContentProject;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -14,7 +15,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * somebody would recognise: "the one from Kajian #11", not a filename under a
  * UUID they have never seen.
  *
- * @mixin \App\Models\ContentProject
+ * @mixin ContentProject
  */
 class AudioSourceResource extends JsonResource
 {

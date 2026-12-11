@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Api\V1;
 
+use App\Models\YouTubePublication;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -13,7 +14,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * what. A superseded row keeps the id and URL it had, which is the whole
  * point of storing history rather than overwriting.
  *
- * @mixin \App\Models\YouTubePublication
+ * @mixin YouTubePublication
  */
 class YouTubePublicationResource extends JsonResource
 {

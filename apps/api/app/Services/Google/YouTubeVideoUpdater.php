@@ -5,10 +5,12 @@ namespace App\Services\Google;
 use App\Enums\GoogleService;
 use App\Models\ContentProject;
 use App\Models\User;
+use Google\Service\Exception;
 use Google\Service\YouTube;
 use Google\Service\YouTube\Video;
 use Google\Service\YouTube\VideoSnippet;
 use Google\Service\YouTube\VideoStatus;
+use Illuminate\Support\Carbon;
 
 /**
  * Edits a video that already exists on YouTube, in place.
@@ -138,7 +140,7 @@ class YouTubeVideoUpdater
 
         if ($publishAt !== null) {
             $status->setPublishAt(
-                \Illuminate\Support\Carbon::instance(
+                Carbon::instance(
                     \DateTimeImmutable::createFromInterface($publishAt),
                 )->utc()->toRfc3339String(),
             );
@@ -176,7 +178,7 @@ class YouTubeVideoUpdater
 
         try {
             $api->videos->delete($videoId);
-        } catch (\Google\Service\Exception $e) {
+        } catch (Exception $e) {
             if ($this->isMissing($e)) {
                 throw new YouTubeVideoMissingException(
                     "The video {$videoId} no longer exists on the connected channel.",
@@ -189,7 +191,7 @@ class YouTubeVideoUpdater
     }
 
     /** Google's several ways of saying "that video is not there". */
-    private function isMissing(\Google\Service\Exception $e): bool
+    private function isMissing(Exception $e): bool
     {
         if ($e->getCode() === 404) {
             return true;

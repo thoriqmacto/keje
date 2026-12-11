@@ -3,10 +3,13 @@
 namespace Tests\Feature\Studio;
 
 use App\Enums\DriveStatus;
+use App\Enums\OldVideoDisposition;
 use App\Enums\RenderStatus;
+use App\Enums\ReplacementStatus;
 use App\Enums\YouTubeStatus;
 use App\Models\ContentProject;
 use App\Models\User;
+use App\Models\YouTubeReplacement;
 use App\Services\Media\MediaRetention;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -380,13 +383,13 @@ class MediaRetentionTest extends TestCase
             'youtube_uploaded_at' => now()->subMonth(),
         ]);
 
-        \App\Models\YouTubeReplacement::create([
+        YouTubeReplacement::create([
             'content_project_id' => $project->id,
             'user_id' => $project->user_id,
-            'status' => \App\Enums\ReplacementStatus::Uploading,
+            'status' => ReplacementStatus::Uploading,
             'active_key' => $project->id,
             'old_video_id' => 'OLD123',
-            'old_disposition' => \App\Enums\OldVideoDisposition::Delete,
+            'old_disposition' => OldVideoDisposition::Delete,
         ]);
 
         $freed = $this->retention->prune($project->refresh());
