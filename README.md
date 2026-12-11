@@ -1314,8 +1314,9 @@ still waiting to be backed up.
 
 ### Adding an account
 
-**Settings → Integrations → Connect Google Drive**, and pick a *different*
-Google account on the consent screen. The **Drive** page carries these steps
+**Settings → Integrations → Add another account**, and pick a *different*
+Google account on the consent screen. (With no Drive account connected yet
+that button reads **Connect Google Drive** — same consent screen either way.) The **Drive** page carries these steps
 next to the button, so there is nothing to remember at the moment of doing it.
 
 One step is worth repeating here because nothing on Keje's side hints at it:
@@ -1334,6 +1335,13 @@ number you are about to trust.
 > be on that screen's test-user list in the Google Cloud console, and each one
 > gets its own seven-day refresh-token clock. See
 > [Knowing before it breaks](#knowing-before-it-breaks).
+
+**Disconnecting** is per account, from the Drive page, because that is the only
+place a particular one can be named. Once more than one is connected,
+`DELETE /integrations/drive` answers `409 multiple_accounts` rather than
+dropping whichever came first in the fill order: destroying an unnamed grant
+and leaving Drive still connected through the rest is a request that looks like
+it did nothing while having done something.
 
 ### How an account is chosen
 
@@ -1705,6 +1713,43 @@ php artisan render:status                   # queue depth, from the app's side
 
 Rendering **must not** use the `sync` driver — that would run FFmpeg inside a
 web request. `media:diagnose` fails if you try.
+
+### Weekly dependency refresh
+
+`.github/workflows/dependency-refresh.yml` runs every Monday at 03:00 UTC and
+opens one pull request that refreshes both lockfiles inside the ranges
+`apps/api/composer.json`, `package.json` and `apps/web/package.json` already
+declare. `workflow_dispatch` runs it on demand.
+
+It exists because advisories publish continuously, so an untouched lockfile
+goes red on its own and every unrelated pull request inherits the failure.
+Four in a row did before this was added, and the last had two months of
+accumulation behind it: 53 composer advisories, a critical npm one, and a Pint
+that had drifted far enough to call 47 untouched files unformatted. Weekly
+keeps each of those to a line or two.
+
+Three things it does deliberately:
+
+- **It never edits a manifest.** Widening a declared range adopts a major
+  version on somebody's behalf, so the workflow fails and says so rather than
+  doing it unasked. Majors stay a decision a person makes.
+- **It runs `pint` before opening the pull request**, because a newer Pint
+  applies rules the old one did not and would otherwise make the refresh red
+  on formatting alone.
+- **It runs the gates itself** and writes the results into the pull request
+  body. A pull request opened with `GITHUB_TOKEN` does not trigger other
+  workflows, so CI would never run on that branch. The MariaDB migration job
+  is not among them — a lockfile refresh changes no migrations.
+
+One reused branch, `chore/dependency-refresh`, force-pushed each week, so there
+is at most one refresh pull request open at a time rather than a growing pile.
+A week where nothing moved opens nothing.
+
+> **One-time setup.** Opening the pull request needs **Settings → Actions →
+> General → Workflow permissions → "Allow GitHub Actions to create and approve
+> pull requests"**. Without it the final step fails with a 403 and everything
+> before it — the refresh and the gates — still runs, so the first red run with
+> a 403 means this box, not a broken workflow.
 
 ### The scheduler
 
