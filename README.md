@@ -1314,8 +1314,9 @@ still waiting to be backed up.
 
 ### Adding an account
 
-**Settings → Integrations → Connect Google Drive**, and pick a *different*
-Google account on the consent screen. The **Drive** page carries these steps
+**Settings → Integrations → Add another account**, and pick a *different*
+Google account on the consent screen. (With no Drive account connected yet
+that button reads **Connect Google Drive** — same consent screen either way.) The **Drive** page carries these steps
 next to the button, so there is nothing to remember at the moment of doing it.
 
 One step is worth repeating here because nothing on Keje's side hints at it:
@@ -1334,6 +1335,13 @@ number you are about to trust.
 > be on that screen's test-user list in the Google Cloud console, and each one
 > gets its own seven-day refresh-token clock. See
 > [Knowing before it breaks](#knowing-before-it-breaks).
+
+**Disconnecting** is per account, from the Drive page, because that is the only
+place a particular one can be named. Once more than one is connected,
+`DELETE /integrations/drive` answers `409 multiple_accounts` rather than
+dropping whichever came first in the fill order: destroying an unnamed grant
+and leaving Drive still connected through the rest is a request that looks like
+it did nothing while having done something.
 
 ### How an account is chosen
 

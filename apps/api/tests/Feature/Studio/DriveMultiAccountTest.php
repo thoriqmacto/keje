@@ -438,4 +438,36 @@ class DriveMultiAccountTest extends TestCase
             }
         };
     }
+
+    #[Test]
+    public function the_service_wide_disconnect_refuses_to_pick_an_account_for_you(): void
+    {
+        /*
+         * DELETE /integrations/drive drops whatever googleConnectionFor()
+         * returns, which stopped being "the" Drive account the moment a user
+         * could hold several. Left alone it destroys a grant nobody named and
+         * leaves Drive still connected through the others — a button that
+         * looks like it did nothing, having quietly done something.
+         */
+        $this->account('one@example.test', 1);
+        $this->account('two@example.test', 2);
+
+        $this->deleteJson('/api/v1/integrations/drive')
+            ->assertStatus(409)
+            ->assertJsonPath('error', 'multiple_accounts');
+
+        $this->assertCount(2, $this->user->driveAccounts());
+    }
+
+    #[Test]
+    public function the_service_wide_disconnect_still_works_for_a_single_account(): void
+    {
+        // The case it was written for, which must keep working: one account,
+        // one Disconnect, gone.
+        $this->account('only@example.test', 1);
+
+        $this->deleteJson('/api/v1/integrations/drive')->assertOk();
+
+        $this->assertCount(0, $this->user->refresh()->driveAccounts());
+    }
 }

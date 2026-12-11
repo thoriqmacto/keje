@@ -18,10 +18,12 @@ import {
 import {
     apiErrorMessage,
     checkGoogleHealth,
+    getDrivePool,
     getGoogleHealth,
+    googleKeys,
     studioKeys,
 } from "@/lib/studio/api";
-import { formatDateTime } from "@/lib/studio/format";
+import { formatBytes, formatDateTime } from "@/lib/studio/format";
 import { healthTone, isStale } from "@/lib/studio/google-health";
 import type { GoogleHealth, GoogleIntegrations, GoogleServiceKey } from "@/lib/types/studio";
 
@@ -51,6 +53,12 @@ export default function IntegrationsClient() {
     const params = useSearchParams();
     const { data, isLoading, mutate } = useSWR(studioKeys.google, getIntegrations);
     const { data: health, mutate: mutateHealth } = useSWR(studioKeys.googleHealth, getGoogleHealth);
+    /*
+     * Only to know how many Drive accounts there are and what they add up to.
+     * A read of stored figures, never a Google round trip — the Drive page is
+     * where they are managed.
+     */
+    const { data: pool, mutate: mutatePool } = useSWR(googleKeys.drivePool, getDrivePool);
     const [busy, setBusy] = useState<GoogleServiceKey | null>(null);
     const [checking, setChecking] = useState(false);
 
@@ -105,8 +113,9 @@ export default function IntegrationsClient() {
         // A fresh grant clears the recorded health server-side; re-read so a
         // banner about the connection just fixed disappears immediately.
         void mutateHealth();
+        void mutatePool();
         window.history.replaceState({}, "", "/settings/integrations");
-    }, [params, mutate, mutateHealth]);
+    }, [params, mutate, mutateHealth, mutatePool]);
 
     async function onConnect(service: GoogleServiceKey) {
         setBusy(service);
@@ -133,6 +142,7 @@ export default function IntegrationsClient() {
             await api.delete(`/integrations/${service}`);
             await mutate();
             await mutateHealth();
+            await mutatePool();
             toast.success(`${SERVICE_LABELS[service]} disconnected.`);
         } catch (error) {
             toast.error(
@@ -270,6 +280,7 @@ export default function IntegrationsClient() {
                     connectedAt={data.drive.connected_at}
                     health={health?.drive}
                     busy={busy !== null}
+                    accountCount={pool?.accounts.length ?? 0}
                     onConnect={() => void onConnect("drive")}
                     onDisconnect={() => void onDisconnect("drive")}
                 >
@@ -278,6 +289,16 @@ export default function IntegrationsClient() {
                             <dl className="grid grid-cols-[10rem_1fr] gap-y-2 text-sm">
                                 <dt className="text-muted-foreground">Connected</dt>
                                 <dd>{formatDateTime(data.drive.connected_at)}</dd>
+                                {pool && pool.accounts.length > 0 && (
+                                    <>
+                                        <dt className="text-muted-foreground">Accounts</dt>
+                                        <dd>
+                                            {pool.accounts.length}
+                                            {pool.totals.usable !== null &&
+                                                `, ${formatBytes(pool.totals.usable)} usable`}
+                                        </dd>
+                                    </>
+                                )}
                             </dl>
 
                             <Button asChild variant="outline" size="sm" className="self-start">
@@ -310,6 +331,7 @@ function IntegrationCard({
     busy,
     onConnect,
     onDisconnect,
+    accountCount,
     children,
 }: {
     title: string;
@@ -322,8 +344,19 @@ function IntegrationCard({
     busy: boolean;
     onConnect: () => void;
     onDisconnect: () => void;
+    /**
+     * How many accounts this service holds, for the services that can hold
+     * more than one. Undefined where the question does not apply.
+     *
+     * Drive became a pool of accounts without this page noticing, so it went
+     * on presenting one connection, one Reconnect and one Disconnect however
+     * many were attached — and Disconnect quietly dropped whichever happened
+     * to be first in the fill order.
+     */
+    accountCount?: number;
     children?: ReactNode;
 }) {
+    const multiple = (accountCount ?? 1) > 1;
     return (
         <Card>
             <CardHeader>
@@ -373,12 +406,49 @@ function IntegrationCard({
                     <Button onClick={onConnect} disabled={busy || !configured}>
                         {connected ? "Reconnect" : `Connect ${title}`}
                     </Button>
-                    {connected && (
-                        <Button variant="outline" onClick={onDisconnect} disabled={busy}>
-                            Disconnect
+
+                    {/*
+                        The same consent screen as Reconnect, because the only
+                        thing that decides between refreshing an account and
+                        adding one is which account is picked on Google's side.
+                        It still needs its own button: "Reconnect" says the
+                        opposite of adding, so without this the one way to
+                        attach a second Drive is to press a button that claims
+                        it will replace what is there.
+                    */}
+                    {connected && accountCount !== undefined && (
+                        <Button variant="outline" onClick={onConnect} disabled={busy || !configured}>
+                            Add another account
                         </Button>
                     )}
+
+                    {connected &&
+                        (multiple ? (
+                            /*
+                                Disconnect removes one account, and with
+                                several attached it cannot say which — it took
+                                whichever came first in the fill order and left
+                                the card still reading "Connected", which looks
+                                like a button that did nothing. Naming an
+                                account is what the Drive page is for.
+                            */
+                            <Button asChild variant="outline">
+                                <Link href="/drive">Disconnect an account</Link>
+                            </Button>
+                        ) : (
+                            <Button variant="outline" onClick={onDisconnect} disabled={busy}>
+                                Disconnect
+                            </Button>
+                        ))}
                 </div>
+
+                {multiple && (
+                    <p className="text-xs text-muted-foreground">
+                        {accountCount} accounts are connected. This card describes the one Keje
+                        fills first; the Drive page lists them all, with their storage and the
+                        order they are used in.
+                    </p>
+                )}
             </CardContent>
         </Card>
     );

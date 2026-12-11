@@ -662,7 +662,19 @@ function ConnectSteps({ first }: { first: boolean }) {
                     below. It opens Settings → Integrations.
                 </li>
                 <li>
-                    On that page, press <strong>Connect Google Drive</strong>.
+                    {/*
+                        Different buttons, because that page shows different
+                        ones: with nothing connected it offers Connect, and
+                        once an account exists the one that adds beside it is
+                        Add another account. Naming the wrong one is how a
+                        guide sends somebody looking for a button that is not
+                        there.
+                    */}
+                    On that page, press{" "}
+                    <strong>
+                        {first ? "Connect Google Drive" : "Add another account"}
+                    </strong>
+                    .
                 </li>
                 <li>
                     {first ? (

@@ -186,6 +186,30 @@ class GoogleIntegrationController extends Controller
     /** Disconnect one service, leaving the other untouched. */
     private function endConnection(Request $request, GoogleService $service): JsonResponse
     {
+        /*
+         * Refuse rather than guess which one.
+         *
+         * disconnect() drops the connection googleConnectionFor() returns,
+         * which for Drive is now whichever account comes first in the fill
+         * order — one of several. Dropping it silently destroys a grant the
+         * caller did not name and leaves the service still "connected"
+         * through the others, which reads as a request that did nothing.
+         *
+         * The per-account endpoint under /integrations/drive/accounts takes a
+         * uuid and says what it stranded, so there is somewhere specific to
+         * send people rather than a flag to invent here.
+         */
+        $accounts = $request->user()->googleConnections()->forService($service)->count();
+
+        if ($accounts > 1) {
+            return response()->json([
+                'message' => $accounts.' '.$service->label().' accounts are connected, so this '
+                    .'would disconnect one of them without saying which. Disconnect a named '
+                    .'account from the Drive page instead.',
+                'error' => 'multiple_accounts',
+            ], 409);
+        }
+
         $this->oauth->disconnect($request->user(), $service);
 
         return response()->json(['message' => $service->label().' disconnected.']);
